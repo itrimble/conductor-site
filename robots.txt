@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://conductor.remnantsecurity.com/sitemap.xml
