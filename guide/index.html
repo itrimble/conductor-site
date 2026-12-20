@@ -82,7 +82,11 @@ conductor network
 conductor status</code></pre>
 <p>Keep the desktop open or use <code>conductor drain</code> to work through the saved queue. Conductor follows the configured SSH route. Use your existing LAN or Tailscale connection. You don’t need to expose the app’s local interface to the internet.</p>
 <h2 id="editor">Connect your editor</h2>
-<p>Run <code>conductor open --project .</code> from your editor’s integrated terminal. For an editor that supports a local MCP connection, add this server to the existing list. Change the label and project path as needed.</p>
+<p>Run <code>conductor open --project .</code> from your editor’s terminal. Open <strong>Settings</strong> and choose <strong>Connect editors</strong>. Pick Codex, Claude Code, Cursor, OpenCode or VS Code, then reopen the editor in your project. The app changes its own entry in an existing local settings file.</p>
+<figure><a href="/guide/editors.png" aria-label="Open the full-size editor connection screenshot"><img src="/guide/editors.png" width="1280" height="950" loading="lazy" alt="Codex connected, VS Code configured and waiting for a connection."></a><figcaption>My temporary Codex profile connected to the local server. I saved a VS Code entry too. December 20, 2026 at 2:17 a.m. Central.</figcaption></figure>
+<p><strong>Connected</strong> means the editor has reported an open project. <strong>Configured</strong> means the entry is saved. Ask the editor to call <code>fleet_workspace</code> to see other editors, waiting jobs, sync problems and the local disk shortfall.</p>
+<p>To preview the same change in a terminal, run <code>conductor connect-editor codex</code>. Add <code>--apply</code> to save it. To disconnect, run <code>conductor connect-editor codex --remove --apply</code> and reopen the editor.</p>
+<p>For manual setup in an editor that uses this format, add a local MCP server to the existing list. Change the label and project path as needed.</p>
 <pre><code>{
   "mcpServers": {
     "conductor": {
@@ -97,6 +101,7 @@ conductor status</code></pre>
 <pre><code>conductor setup --scratch "/mnt/work" --archive "/mnt/archive" --apply
 conductor prepare
 conductor moves</code></pre>
+<p>Run <code>conductor estimate /path/to/build</code> to see how much a move could free. On macOS, copies of a file can share the same disk space. Moving one copy might free almost nothing. Conductor skips those moves. On file systems without a private size reading, the estimate is approximate.</p>
 <p>Review <strong>Manage storage</strong> before enabling any automatic action. Only approved eligible copies can move. An archive must pass a read-back before a local result can be removed. On macOS a relocated folder becomes a link to the external drive. Keep that drive attached. To recover an archived result, supply its ID and a new destination. For a linked folder use the restore key.</p>
 <pre><code>conductor restore-job JOB_ID NEW_FOLDER
 conductor restore-folder RESTORE_KEY</code></pre>
