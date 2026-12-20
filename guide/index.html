@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Set up a shared build queue · Conductor guide</title>
+  <meta name="description" content="Start with one computer, connect an editor, add a trusted worker and decide what Conductor may archive or move.">
+  <link rel="canonical" href="https://conductor.remnantsecurity.com/guide/">
+  <meta property="og:title" content="Set up your first Conductor build">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://conductor.remnantsecurity.com/guide/">
+  <meta property="og:description" content="Connect a project, editor and worker. Check an output and review storage permissions.">
+  <meta property="og:image" content="https://conductor.remnantsecurity.com/og-image.png">
+  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A Linux build running while a Mac waits for disk space, recorded December 20, 2026.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://conductor.remnantsecurity.com/og-image.png">
+  <meta name="twitter:image:alt" content="Conductor’s fleet map during a build, December 20, 2026.">
+  <link rel="icon" href="/favicon.png">
+  <meta name="theme-color" content="#09141d">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <style>
+    @font-face{font-family:Plex;font-weight:600;font-display:swap;src:url(/fonts/ibm-plex-mono-600-latin.woff2) format("woff2")}
+    :root{color-scheme:dark;background:#09141d;color:#c1d3df;font:18px/1.65 system-ui,sans-serif;scrollbar-color:#52778c #09141d;scroll-padding-top:24px}
+    *{box-sizing:border-box}body{margin:0 auto;width:min(100% - 40px,790px);padding-bottom:48px}a{color:#87f1cf;text-underline-offset:4px}a:hover{color:#c0fae5}
+    .skip{position:fixed;inset:0 auto auto 16px;background:#09141d;padding:10px;transform:translateY(-200%)}.skip:focus-visible{transform:none}
+    :focus-visible{outline:3px solid #ffba81;outline-offset:5px}
+    header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:16px}
+    nav{justify-content:start;gap:10px 24px;margin-top:32px}
+    header,footer{padding:24px 0}header{border-bottom:1px solid #28404e}
+    header a:first-child{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:650;letter-spacing:-.03em;color:#f0f6f7;text-decoration:none}
+    h1,h2,h3{font:600 32px/1.23 Plex,monospace;color:#f0f6f7;letter-spacing:-.035em;text-wrap:balance}
+    h1{margin:62px 0 18px;font-size:clamp(34px,6.9vw,60px)}
+    h2{margin:54px 0 20px;font-size:clamp(25px,5vw,33px)}
+    h3{font-size:20px;margin:32px 0 12px}p{margin:16px 0}strong{color:#f0f6f7}
+    pre,code{color:#a6f4db;font:500 .91em/1.68 ui-monospace,monospace;overflow-wrap:anywhere}
+    pre{padding:18px;background:#102430;border-radius:8px;white-space:pre-wrap}pre code{font-size:1em}
+    main{margin-bottom:50px}footer{border-top:1px solid #28404e}img{max-width:100%;height:auto}figure{margin:32px 0}figure img{border:1px solid #365163;border-radius:10px}figcaption{color:#a9c0cf;font-size:15px;font-style:italic}
+    ::selection{background:#87f1cf;color:#09271e}
+  </style>
+</head>
+<body>
+<a href="#guide" class="skip">Skip to guide</a>
+<header><a href="/"><img width="33" height="33" src="/mark.svg" alt="">Conductor</a><a href="/#download">Downloads</a></header>
+<main id="guide">
+<h1>Make your first build a small one.</h1>
+<p>Start on the computer where you write code. You’ll send a tiny job, read its receipt and then add a second computer. You can try all of this without setting up AI, cloud access or storage cleanup.</p>
+<nav aria-label="Guide sections"><a href="#install">Install</a><a href="#test">First job</a><a href="#worker">Worker</a><a href="#editor">Editor</a><a href="#files">Storage</a><a href="#update">Updates</a></nav>
+<h2 id="install">Install one app</h2>
+<p>Choose the <a href="/#download">download for your computer</a>. The desktop and the terminal commands use the same program. On Linux and Windows the window opens in your local browser. You can close the interface without deleting your queue.</p>
+<h3>Apple silicon Mac</h3>
+<p>Unzip the download and drag Conductor to Applications. Double-click the app to open the map. For the terminal examples below, put the app’s command folder on your path for this session.</p>
+<pre><code>export PATH="/Applications/Conductor.app/Contents/MacOS:$PATH"
+Conductor self-test</code></pre>
+<p>On a case-sensitive disk, use <code>Conductor</code> with a capital C. For a Mac worker, make the program available as <code>conductor</code> on the noninteractive SSH path too.</p>
+<h3>Linux</h3>
+<p>From the folder where you saved the download, install the executable in your account. Check first that the destination name is unused.</p>
+<pre><code>mkdir -p "$HOME/.local/bin"
+test ! -e "$HOME/.local/bin/conductor" &amp;&amp; install -m 755 ./conductor-linux-x86_64 "$HOME/.local/bin/conductor"
+export PATH="$HOME/.local/bin:$PATH"
+conductor self-test</code></pre>
+<h3>Windows</h3>
+<p>Put the EXE in a folder you control. The EXE has no Windows publisher certificate. Check its SHA-256 digest against the <a href="https://github.com/itrimble/conductor-fleet/releases/latest">release checksums</a>. In PowerShell, run the following from that folder. In the next examples use the path to the EXE for <code>conductor</code> and your own projects folder.</p>
+<pre><code>Get-FileHash .\Conductor-windows-x86_64.exe -Algorithm SHA256
+.\Conductor-windows-x86_64.exe self-test</code></pre>
+<h2 id="test">Send a tiny job</h2>
+<p>Use a trusted Git checkout with at least one tracked file. You need Git and Python 3 on this computer for this example. Make the directory containing your projects a search root. Omit <code>--apply</code> to review setup changes first.</p>
+<pre><code>conductor setup --name laptop --root "$HOME/projects" --apply
+conductor open --project .</code></pre>
+<p>In a second terminal in the same checkout, ask for a text file. Replace <code>python3</code> in both places if your interpreter has a different name.</p>
+<pre><code>conductor run --step Hello --memory 1 --disk 1 --requires python3 --output hello.txt -- python3 -c "from pathlib import Path; Path('hello.txt').write_text('Hello from Conductor')"</code></pre>
+<p>Conductor snapshots the tracked files, including edits, and runs the command in a separate working folder. Review what you’re sending first. Keep secrets out of your checkout and arguments. Use <code>--include</code> for an additional input. The worker runs with your account’s permissions.</p>
+<p>Open the job in <strong>Activity</strong> to check the worker, exit code and returned file count. A job can wait for enough storage, memory or a free slot. Use <code>conductor explain JOB_ID</code> to see why. If the connection broke after launch, use <code>conductor reconcile JOB_ID</code> to check for the original receipt before trying again.</p>
+<figure><img src="/screens/tour-one-receipt.webp" width="1440" height="940" loading="lazy" alt="A Linux build’s verified receipt, exit code and one output."><figcaption>My Linux package’s receipt in Conductor, December 20, 2026 at 12:17 a.m. Central. I masked the machine names.</figcaption></figure>
+<h2 id="worker">Add a trusted worker</h2>
+<p>Choose one computer to own the queue. Install Conductor and your build tools on the worker. Use a known SSH alias with a verified host key. In this example I call it <code>builder</code>. On the worker, run the first command.</p>
+<pre><code>conductor setup --name builder --accept-jobs --apply</code></pre>
+<p>On your editing computer, make sure SSH can run the command without a password prompt. Then add the worker.</p>
+<pre><code>ssh -o BatchMode=yes -o StrictHostKeyChecking=yes builder conductor self-test
+conductor setup --peer builder --apply
+conductor network
+conductor status</code></pre>
+<p>Keep the desktop open or use <code>conductor drain</code> to work through the saved queue. Conductor follows the configured SSH route. Use your existing LAN or Tailscale connection. You don’t need to expose the app’s local interface to the internet.</p>
+<h2 id="editor">Connect your editor</h2>
+<p>Run <code>conductor open --project .</code> from your editor’s integrated terminal. For an editor that supports a local MCP connection, add this server to the existing list. Change the label and project path as needed.</p>
+<pre><code>{
+  "mcpServers": {
+    "conductor": {
+      "command": "conductor",
+      "args": ["mcp", "--editor", "codex", "--project", "."]
+    }
+  }
+}</code></pre>
+<p>The connection can report status and explain decisions. To make a runnable task, add <code>--save-as "My check"</code> before the command separator in the first job example. Review the saved task in <strong>Plan work</strong>. The planner can suggest steps. It can’t turn free text into an executable command.</p>
+<h2 id="files">Choose what can move</h2>
+<p>Open <strong>Storage</strong> to see how much space the next jobs may need. To use an external work drive or NAS, mount it first and replace the example paths with the actual mount points. Use separate volumes so you don’t count one disk twice.</p>
+<pre><code>conductor setup --scratch "/mnt/work" --archive "/mnt/archive" --apply
+conductor prepare
+conductor moves</code></pre>
+<p>Review <strong>Manage storage</strong> before enabling any automatic action. Only approved eligible copies can move. An archive must pass a read-back before a local result can be removed. On macOS a relocated folder becomes a link to the external drive. Keep that drive attached. To recover an archived result, supply its ID and a new destination. For a linked folder use the restore key.</p>
+<pre><code>conductor restore-job JOB_ID NEW_FOLDER
+conductor restore-folder RESTORE_KEY</code></pre>
+<p>If you use Mutagen, check <strong>Network</strong> for conflicts. Compare both copies and preserve your edits before resolving a conflict. Conductor won’t choose a winner for you.</p>
+<h2 id="update">Update in place</h2>
+<p>Check the available version before applying it. Let active work finish and restart the app after the update. The rollback command restores the previous executable. Settings and receipts stay on the computer.</p>
+<pre><code>conductor upgrade
+conductor upgrade --apply
+conductor upgrade --rollback --apply</code></pre>
+<p>If the first Mac release reports a certificate error or a Linux host tool fails to load, follow the <a href="https://github.com/itrimble/conductor-fleet/releases/tag/v0.4.2">0.4.2 upgrade instructions</a>.</p>
+<p>For local model configuration, cloud permissions and troubleshooting, see the <a href="https://github.com/itrimble/conductor-fleet#readme">project documentation</a>.</p>
+</main>
+<footer><a href="/">Back to Conductor</a><a href="https://github.com/itrimble/conductor-fleet/issues">Report an issue</a><a href="mailto:iantrimble@remnantsecurity.com">Contact Ian</a></footer>
+</body></html>
